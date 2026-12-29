@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#2B1D15">
+<meta name="description" content="원고를 브라우저 안에서만 진단하고 붉게 표시하는 퇴고 스튜디오">
+<title>AI 티 진단 · 적색 퇴고 스튜디오 | 한솔 한경동</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./css/studio.css">
+<script type="module" src="./js/studio.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header id="studioHeader">
+  <div class="wrap header-row">
+    <a class="back" href="index.html">← 작가 아카이브</a>
+    <button type="button" id="themeToggle">어둡게</button>
+    <h1>AI 티 진단 · 적색 퇴고 스튜디오</h1>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+<section id="inputSection" aria-labelledby="inputTitle">
+  <h2 id="inputTitle">원고 입력</h2>
+  <p id="privacyNote">원고는 이 브라우저 밖으로 전송되지 않습니다. 진단은 이 기기 안에서만 계산됩니다.</p>
+  <div class="field-row">
+    <div class="field"><label for="msTitle">작품 제목</label><input type="text" id="msTitle" placeholder="제목 없는 원고" autocomplete="off" maxlength="120"></div>
+    <div class="field"><label for="msGenre">장르</label>
+      <select id="msGenre"><option>단편소설</option><option>에세이</option><option>시</option><option>평론</option><option>기타</option></select></div>
+  </div>
+  <div class="field">
+    <label for="msInput">원고</label>
+    <textarea id="msInput" rows="12" placeholder="원고를 붙여넣거나 파일을 불러오세요." spellcheck="false" aria-describedby="privacyNote inputError"></textarea>
+  </div>
+  <p id="inputError" class="error" role="alert"></p>
+  <div class="actions">
+    <button type="button" id="analyzeBtn" class="btn btn-main">진단하기</button>
+    <button type="button" id="clearBtn" class="btn">비우기</button>
+    <button type="button" id="undoInputBtn" class="btn btn-undo" hidden>이전 원고 되돌리기</button>
+  </div>
+  <div class="load-row">
+    <div class="field file-field"><label for="fileInput">파일 불러오기 (.txt, .md · 2MB까지)</label>
+      <input type="file" id="fileInput" accept=".txt,.md,.markdown,text/plain,text/markdown"></div>
+    <div class="actions">
+      <button type="button" id="sampleStory" class="btn">예시 단편 불러오기</button>
+      <button type="button" id="sampleEssay" class="btn">예시 에세이 불러오기</button>
+    </div>
+  </div>
+  <dl class="stats">
+    <div><dt>공백 포함</dt><dd id="statWithSpace">0</dd></div>
+    <div><dt>공백 제외</dt><dd id="statWithoutSpace">0</dd></div>
+    <div><dt>200자 원고지(매)</dt><dd id="statSheets">0.00</dd></div>
+    <div><dt>올림 매수</dt><dd id="statSheetsCeil">0</dd></div>
+    <div><dt>문장</dt><dd id="statSentences">0</dd></div>
+    <div><dt>문단</dt><dd id="statParagraphs">0</dd></div>
+  </dl>
+</section>
+
+<div class="desk">
+<section id="resultSection" aria-labelledby="resultTitle">
+  <h2 id="resultTitle">진단 결과</h2>
+  <p id="resultState" class="state" aria-live="polite">원고를 넣고 [진단하기]를 누르면 결과가 여기에 나옵니다.</p>
+  <div id="resultBody" hidden>
+    <div class="score-row"><p class="score"><span id="aiScore">0</span><small>점 / 100</small></p><p id="aiGrade"></p></div>
+    <div class="track" aria-hidden="true"><div id="scoreBar"></div></div>
+    <p class="hint">점수가 높을수록 AI 티가 강합니다. 이 진단은 규칙 기반 참고용이며 작품의 가치를 판정하지 않습니다.</p>
+    <h3>다섯 지표</h3>
+    <div id="metricList"></div>
+    <h3>개선 제안</h3>
+    <div id="suggestList"></div>
+    <h3>근거 문장</h3>
+    <div id="evidenceList"></div>
+  </div>
+</section>
+
+<section id="markSection" aria-labelledby="markTitle">
+  <h2 id="markTitle">표시본</h2>
+  <div class="tabs" role="tablist" aria-label="표시본 보기 방식">
+    <button type="button" role="tab" id="modeRed" aria-controls="panelRed" aria-selected="true">적색 퇴고본</button>
+    <button type="button" role="tab" id="modeMono" aria-controls="panelMono" aria-selected="false" tabindex="-1">흑백 정독본</button>
+    <button type="button" role="tab" id="modeDiff" aria-controls="panelDiff" aria-selected="false" tabindex="-1">수정 비교</button>
+  </div>
+
+  <div id="panelRed" role="tabpanel" aria-labelledby="modeRed" tabindex="0">
+    <ul class="legend" aria-label="표시 범례">
+      <li class="legend-item" data-cat="ending"><span class="swatch hl-ending">반복 어미</span> 실선</li>
+      <li class="legend-item" data-cat="connector"><span class="swatch hl-connector">연결어·번역투</span> 점선</li>
+      <li class="legend-item" data-cat="abstraction"><span class="swatch hl-abstraction">추상·상투</span> 이중선</li>
+      <li class="legend-item" data-cat="rhythm">문장 리듬: 근거에만 표시</li>
+      <li class="legend-item" data-cat="human">인간의 결: 근거에만 표시</li>
+    </ul>
+    <div id="docRed" class="sheet"><p class="sheet-empty">진단하면 고쳐 볼 표현이 붉게 표시됩니다.</p></div>
+  </div>
+
+  <div id="panelMono" role="tabpanel" aria-labelledby="modeMono" tabindex="0" hidden>
+    <div class="sheet sheet-mono">
+      <div class="mono-head"><p id="monoTitle" class="mono-title">제목 없는 원고</p><p id="monoMeta" class="mono-meta"></p></div>
+      <div id="docMono"><p class="sheet-empty">진단하면 색을 걷어낸 정독본이 여기에 놓입니다.</p></div>
+    </div>
+    <div class="actions gate"><button type="button" id="printBtn" class="btn" disabled>인쇄하기</button></div>
+  </div>
+
+  <div id="panelDiff" role="tabpanel" aria-labelledby="modeDiff" tabindex="0" hidden>
+    <div class="field"><label for="revisedInput">수정본</label>
+      <textarea id="revisedInput" rows="9" spellcheck="false" placeholder="직접 고친 수정본을 여기에 붙여넣거나 아래 [원문 가져와 고치기]로 불러오세요."></textarea></div>
+    <div class="actions">
+      <button type="button" id="revisedFromOriginalBtn" class="btn">원문 가져와 고치기</button>
+      <button type="button" id="diffCompareBtn" class="btn btn-main">비교하기</button>
+      <button type="button" id="undoRevisedBtn" class="btn btn-undo" hidden>이전 수정본 되돌리기</button>
+    </div>
+    <p id="diffStats" class="state" aria-live="polite">수정본을 넣고 [비교하기]를 눌러 주세요.</p>
+    <div class="diff-grid">
+      <div><h3>원문</h3><div id="diffLeft" class="sheet diff-doc"></div></div>
+      <div><h3>수정본</h3><div id="diffRight" class="sheet diff-doc"></div></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<section id="exportSection" aria-labelledby="exportTitle">
+  <h2 id="exportTitle">내보내기</h2>
+  <p id="exportState" class="state">진단을 마치면 내려받기와 인쇄를 쓸 수 있습니다.</p>
+  <div class="actions gate">
+    <button type="button" id="downloadRedBtn" class="btn btn-main" disabled>적색 표시본 HTML 내려받기</button>
+    <button type="button" id="printExportBtn" class="btn" disabled>흑백 정독본 인쇄</button>
+    <button type="button" id="copyMdBtn" class="btn" disabled>진단 요약 복사</button>
+    <button type="button" id="downloadMdBtn" class="btn" disabled>진단 요약 .md 내려받기</button>
+  </div>
+  <div class="field"><label for="mdOut">진단 요약 (Markdown)</label><textarea id="mdOut" rows="8" readonly placeholder="진단하면 요약이 여기에 나옵니다."></textarea></div>
+</section>
+
+<section id="librarySection" aria-labelledby="libraryTitle">
+  <h2 id="libraryTitle">보관함</h2>
+  <p class="hint">작품은 이 브라우저에만 저장됩니다. 브라우저 자료를 지우면 함께 사라지니 가끔 백업해 두세요.</p>
+  <div class="actions">
+    <button type="button" id="saveBtn" class="btn btn-main">보관함에 저장</button>
+    <button type="button" id="undoLibBtn" class="btn btn-undo" hidden>방금 작업 되돌리기</button>
+  </div>
+  <p id="libState" class="state" aria-live="polite"></p>
+  <p id="libCount"></p>
+  <div class="library-grid">
+    <div id="libList"></div>
+    <div><h3 id="verTitle" hidden></h3><div id="verList"></div></div>
+  </div>
+  <h3>백업과 복원</h3>
+  <p class="hint">복원할 때 번호가 같은 작품은 백업 파일의 내용으로 바뀝니다.</p>
+  <div class="load-row">
+    <div class="actions"><button type="button" id="exportJsonBtn" class="btn">JSON 백업 내려받기</button></div>
+    <div class="field file-field"><label for="importJsonInput">백업 파일 고르기</label><input type="file" id="importJsonInput" accept=".json,application/json"></div>
+    <div class="actions"><button type="button" id="importJsonBtn" class="btn">백업 복원</button></div>
+  </div>
+</section>
+</main>
+
+<footer id="studioFooter"><p>© 2026 한솔 한경동 · 한솔 토크 살롱</p><p><a href="index.html">작가 아카이브로 돌아가기</a></p></footer>
+<div id="toast" aria-live="polite"></div>
+<div id="printArea" aria-hidden="true"></div>
+</body>
+</html>

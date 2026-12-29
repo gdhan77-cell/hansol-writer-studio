@@ -1,0 +1,9 @@
+{
+  "name": "hansol-writer-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "한솔 한경동 작가 아카이브와 적색 퇴고 스튜디오 (정적 PWA)",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test tests/" }
+}
