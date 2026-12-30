@@ -13,7 +13,7 @@ const INDEX_IDS = ['siteHeader', 'themeToggle', 'hero', 'heroName', 'heroRole', 
 const STUDIO_IDS = ['studioHeader', 'privacyNote', 'msTitle', 'msGenre', 'msInput', 'fileInput', 'sampleStory', 'sampleEssay', 'analyzeBtn', 'clearBtn', 'inputError',
   'statWithSpace', 'statWithoutSpace', 'statSheets', 'statSheetsCeil', 'statSentences', 'statParagraphs', 'aiScore', 'aiGrade', 'scoreBar', 'metricList', 'evidenceList', 'suggestList',
   'modeRed', 'modeMono', 'modeDiff', 'panelRed', 'panelMono', 'panelDiff', 'docRed', 'docMono', 'printBtn', 'printArea', 'revisedInput', 'revisedFromOriginalBtn', 'diffCompareBtn', 'diffStats', 'diffLeft', 'diffRight',
-  'downloadRedBtn', 'mdOut', 'copyMdBtn', 'downloadMdBtn', 'saveBtn', 'libState', 'libCount', 'libList', 'verList', 'exportJsonBtn', 'importJsonInput', 'importJsonBtn', 'toast'];
+  'downloadRedBtn', 'mdOut', 'copyMdBtn', 'downloadMdBtn', 'saveBtn', 'libState', 'libCount', 'libList', 'verList', 'exportJsonBtn', 'importJsonInput', 'importJsonBtn', 'restoreMerge', 'restoreOverwrite', 'restoreSummary', 'toast'];
 
 for (const [name, html] of Object.entries(pages)) {
   test(`${name}: noindex, nofollow`, () => assert.match(html, /<meta name="robots" content="noindex, nofollow">/));
@@ -44,6 +44,16 @@ test('두 화면이 서로 이어진다', () => { assert.match(index, /href="stu
 test('안내 문구', () => { assert.match(index, /원고는 이 브라우저 밖으로 나가지 않습니다/); assert.match(studio, /id="privacyNote">[^<]*전송되지 않습니다/); });
 test('파일 형식 제한', () => assert.match(studio, /accept="\.txt,\.md,\.markdown,text\/plain,text\/markdown"/));
 test('기본 탭은 적색', () => assert.match(studio, /id="modeRed"[^>]*aria-selected="true"/));
+test('복원 방식은 병합이 기본', () => {
+  const radios = [...studio.matchAll(/<input type="radio" name="restoreMode"[^>]*>/g)].map((m) => m[0]);
+  assert.equal(radios.length, 2);
+  assert.match(radios[0], /id="restoreMerge" value="merge"[^>]*\schecked>/);
+  assert.match(radios[1], /id="restoreOverwrite" value="overwrite"/); assert.doesNotMatch(radios[1], /\schecked/);
+  assert.match(studio, /<legend>복원 방식<\/legend>/);
+  for (const id of ['restoreMerge', 'restoreOverwrite']) assert.ok(studio.includes(`<label for="${id}">`), id);
+});
+test('복원 요약은 aria-live', () => assert.match(studio, /id="restoreSummary"[^>]*aria-live="polite"/));
+test('옛 복원 안내가 남아 있지 않다', () => assert.doesNotMatch(studio, /번호가 같은 작품은 백업 파일의 내용으로 바뀝니다/));
 test('내보내기 단추는 처음에 비활성', () => { for (const id of ['downloadRedBtn', 'printBtn', 'copyMdBtn', 'downloadMdBtn']) assert.match(studio, new RegExp(`id="${id}"[^>]*disabled`)); });
 
 test('테스트 밖의 모든 글 파일에 금지어 0', () => {
@@ -56,7 +66,7 @@ test('CSS 디자인 토큰', () => { for (const f of walk('css')) for (const t o
 test('적색 표시 색', () => assert.match(read('css/studio.css'), /mark\.hl[^{]*\{color:#C62828/));
 test('인쇄 때 #printArea 만 남긴다', () => assert.match(read('css/studio.css'), /body>\*:not\(#printArea\)\{display:none!important\}/));
 test('서비스 워커 캐시 이름과 목록', () => {
-  const sw = read('sw.js'); assert.match(sw, /const CACHE = 'hansol-writer-v1\.0\.0'/);
+  const sw = read('sw.js'); assert.match(sw, /const CACHE = 'hansol-writer-v1\.1\.0'/);
   const list = [...sw.matchAll(/'\.\/([\w./-]+\.\w+)'/g)].map((m) => m[1]);
   for (const f of list) assert.ok(exists(f), f);
   for (const f of [...walk('js'), ...walk('css'), ...walk('icons'), 'index.html', 'studio.html']) assert.ok(list.includes(f), f);
@@ -68,4 +78,4 @@ test('manifest', () => {
   assert.ok(m.icons.some((i) => i.purpose === 'maskable'));
 });
 test('robots.txt', () => assert.equal(read('robots.txt').trim(), 'User-agent: *\nDisallow: /'));
-test('외부 패키지 0', () => { const p = JSON.parse(read('package.json')); assert.equal(p.type, 'module'); assert.equal(p.scripts.test, 'node --test tests/'); assert.ok(!p.dependencies && !p.devDependencies); });
+test('외부 패키지 0', () => { const p = JSON.parse(read('package.json')); assert.equal(p.type, 'module'); assert.equal(p.version, '1.1.0'); assert.equal(p.scripts.test, 'node --test tests/'); assert.ok(!p.dependencies && !p.devDependencies); });

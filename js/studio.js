@@ -231,6 +231,15 @@ function renderLibrary() {
 <div class="actions"><button type="button" class="btn" aria-label="v${v.no} 불러오기">이 버전 불러오기</button></div></div>`).join('') : '';
 }
 
+const showRestoreSummary = (message = '') => { $('restoreSummary').textContent = message; };
+
+/** 번호만 같은 다른 작품의 이력이 펼쳐지지 않도록, 같은 작품일 때만 펼친 상태를 지킨다. */
+function keepOpenWork(before, after) {
+  const a = Lib.getWork(before, openId);
+  const b = Lib.getWork(after, openId);
+  if (!a || !b || a.title !== b.title || a.createdAt !== b.createdAt) openId = null;
+}
+
 function saveWork() {
   const { genre, text } = manuscriptSnapshot();
   if (!text.trim()) { showError('저장할 원고를 먼저 넣어 주세요.'); say('저장할 원고가 없습니다.'); return; }
@@ -241,6 +250,7 @@ function saveWork() {
   const work = Lib.findByTitle(library, title);
   openId = work.id;
   $('undoLibBtn').hidden = true;
+  showRestoreSummary();
   renderLibrary();
   say(saved.ok
     ? `저장했습니다 · ${work.title} v${Lib.latestVersion(work).no}`
@@ -255,26 +265,46 @@ function loadVersion(work, version) {
 function changeLibrary(library, message) {
   const before = state.library;
   const saved = commit({ library });
-  if (!Lib.getWork(library, openId)) openId = null;
+  keepOpenWork(before, library);
+  showRestoreSummary();
   renderLibrary();
   say(saved.ok ? message : `${message} 다만 기기에 저장하지 못했습니다. ${saved.error}`);
   offerUndo('undoLibBtn', () => {
+    keepOpenWork(state.library, before);
     const undone = commit({ library: before });
+    showRestoreSummary();
     renderLibrary();
     say(undone.ok ? '방금 작업을 되돌렸습니다.' : `되돌렸지만 기기에 저장하지 못했습니다. ${undone.error}`);
   });
 }
 
+function restoreMessages({ mode, added, skipped, reissued, replaced }) {
+  if (mode === 'overwrite') {
+    return {
+      message: `백업으로 전체 덮어썼습니다 · ${added}편(이전 ${replaced}편 대체). 되돌리기로 한 번 되살릴 수 있습니다.`,
+      summary: `복원 결과 — 전체 덮어쓰기: 백업 ${added}편으로 바뀜(이전 ${replaced}편은 되돌리기 가능)`,
+    };
+  }
+  return {
+    message: `백업을 병합했습니다 · 추가 ${added}편 · 번호 재발급 ${reissued}편 · 건너뜀 ${skipped}편.`,
+    summary: `복원 결과 — 추가 ${added}편${reissued ? `(새 번호 ${reissued}편)` : ''} · 건너뜀 ${skipped}편`,
+  };
+}
+
 async function restoreBackup() {
+  const fail = (message) => { say(message); showRestoreSummary(message); };
   const input = $('importJsonInput');
+  const mode = document.querySelector('input[name="restoreMode"]:checked')?.value ?? 'merge';
   const file = input.files[0];
-  if (!file) { say('복원할 백업 파일을 먼저 골라 주세요.'); return; }
+  if (!file) { fail('복원할 백업 파일을 먼저 골라 주세요.'); return; }
   let text;
-  try { text = await readFileText(file); } catch { say('백업 파일을 읽지 못했습니다.'); return; }
-  const result = Lib.importBackup(text, state.library);
+  try { text = await readFileText(file); } catch { fail('백업 파일을 읽지 못했습니다.'); return; }
+  const result = Lib.importBackup(text, state.library, mode);
   input.value = '';
-  if (!result.ok) { say(result.error); return; }
-  changeLibrary(result.library, `백업을 복원했습니다 · 새 작품 ${result.added}편, 바뀐 작품 ${result.replaced}편.`);
+  if (!result.ok) { fail(result.error); return; }
+  const { message, summary } = restoreMessages(result);
+  changeLibrary(result.library, message);
+  showRestoreSummary(summary);
 }
 
 // ───────── 연결 ─────────
@@ -348,9 +378,11 @@ $('importJsonBtn').addEventListener('click', restoreBackup);
 // 다른 탭에서 저장한 작품을 이 탭의 옛 목록으로 덮어쓰지 않는다.
 window.addEventListener('storage', (ev) => {
   if (ev.key !== STORE_KEY) return;
+  const before = state.library;
   state = readStore();
-  if (!Lib.getWork(state.library, openId)) openId = null;
+  keepOpenWork(before, state.library);
   $('undoLibBtn').hidden = true;
+  showRestoreSummary();
   renderLibrary();
 });
 

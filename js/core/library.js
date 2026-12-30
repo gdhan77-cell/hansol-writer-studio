@@ -94,20 +94,54 @@ export function reviveLibrary(raw) {
   return { seq: Math.max(seq, ...works.map((w) => idNumber(w.id))), works };
 }
 
-export function importBackup(jsonText, currentLib = createLibrary()) {
+const RESTORE_TAG = / \(복원 \d+\)$/;
+
+/** 이미 쓰는 제목과 겹치지 않게 ' (복원 2)', ' (복원 3)' … 꼬리표를 붙인다. */
+function retitle(title, taken) {
+  const stem = title.replace(RESTORE_TAG, '');
+  let n = 2;
+  while (taken.has(`${stem} (복원 ${n})`)) n += 1;
+  return `${stem} (복원 ${n})`;
+}
+
+/** 이 기기의 작품을 지키면서 백업 작품을 뒤에 더한다. */
+function mergeWorks(currentLib, incoming) {
+  const works = structuredClone(currentLib.works);
+  const ids = new Set(works.map((w) => w.id));
+  const titles = new Set(works.map((w) => normTitle(w.title)));
+  const incomingTitles = incoming.works.map((w) => w.title);
+  // 백업의 최대 번호 다음부터 발급해야 뒤에 나올 백업 작품의 번호와도 겹치지 않는다.
+  let seq = Math.max(currentLib.seq, incoming.seq);
+  let skipped = 0;
+  let reissued = 0;
+  for (const source of incoming.works) {
+    const text = latestVersion(source).text;
+    if (works.some((w) => normTitle(w.title) === source.title && latestVersion(w)?.text === text)) { skipped += 1; continue; }
+    const work = structuredClone(source);
+    const sameTitle = titles.has(work.title);
+    if (sameTitle || ids.has(work.id)) { seq += 1; work.id = `w${seq}`; reissued += 1; }
+    // upsertWork 는 제목으로 작품을 찾으므로, 제목이 같은 채로 두 편을 두지 않는다.
+    if (sameTitle) work.title = retitle(work.title, new Set([...titles, ...incomingTitles]));
+    ids.add(work.id);
+    titles.add(work.title);
+    works.push(work);
+  }
+  return { library: { ...currentLib, seq, works }, added: works.length - currentLib.works.length, skipped, reissued, replaced: 0 };
+}
+
+/**
+ * 백업 복원. mode 는 'merge'(기본) 또는 'overwrite' 이며 { mode } 도 받는다. 모르는 값은 병합으로 본다.
+ * 성공하면 { ok, mode, library, added, skipped, reissued, replaced }, 실패하면 { ok:false, error }.
+ */
+export function importBackup(jsonText, currentLib = createLibrary(), mode = 'merge') {
   let data;
   try { data = JSON.parse(String(jsonText).replace(/^\uFEFF/, '')); } catch { return { ok: false, error: '백업 파일 형식이 아닙니다.' }; }
   if (!isObj(data) || data.app !== APP_ID) return { ok: false, error: '백업 파일 형식이 아닙니다.' };
   if (data.schema !== SCHEMA) return { ok: false, error: '지원하지 않는 백업 버전입니다.' };
   const incoming = reviveLibrary({ works: data.works });
   if (!incoming) return { ok: false, error: '백업 파일 형식이 아닙니다.' };
-  const byId = new Map(incoming.works.map((w) => [w.id, w]));
-  const kept = currentLib.works.map((w) => byId.get(w.id) ?? w);
-  const currentIds = new Set(currentLib.works.map((w) => w.id));
-  const fresh = incoming.works.filter((w) => !currentIds.has(w.id));
-  return {
-    ok: true,
-    library: { ...currentLib, seq: Math.max(currentLib.seq, incoming.seq), works: [...kept, ...fresh] },
-    added: fresh.length, replaced: incoming.works.length - fresh.length,
-  };
+  if ((mode?.mode ?? mode) === 'overwrite') {
+    return { ok: true, mode: 'overwrite', library: incoming, added: incoming.works.length, skipped: 0, reissued: 0, replaced: currentLib.works.length };
+  }
+  return { ok: true, mode: 'merge', ...mergeWorks(currentLib, incoming) };
 }

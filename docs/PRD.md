@@ -1,4 +1,4 @@
-# PRD — 한솔 작가 아카이브 · 적색 퇴고 스튜디오 v1.0
+# PRD — 한솔 작가 아카이브 · 적색 퇴고 스튜디오 v1.1
 
 상태: 구현 완료 (공개 배포는 하지 않음)
 
@@ -15,7 +15,7 @@
 | 진단 | 5지표, 가중 합계, 등급, 근거, 제안 | 완료 |
 | 표시본 | 적색 `#C62828`, 흑백, 어절 비교 | 완료 |
 | 내보내기 | 자체 완결 HTML, 인쇄, Markdown | 완료 |
-| 보관함 | 버전 이력, JSON 백업·복원, 되돌리기 | 완료 |
+| 보관함 | 버전 이력, JSON 백업, 복원(기본 병합·전체 덮어쓰기), 복원 결과 요약, 되돌리기 | 완료 |
 | 공통 | 390·1280 폭, 키보드 탭, 어두운 화면, 오프라인 | 완료 |
 
 ## 데이터 모델
@@ -30,7 +30,13 @@ localStorage hansol_writer_theme     'light' | 'dark'
 localStorage hansol_writer_v1.broken 읽지 못한 저장본의 원문
 
 백업 { app:'hansol-writer-studio', schema:1, exportedAt, works:[Work] }
+
+importBackup(jsonText, currentLib, mode = 'merge')   mode: 'merge' | 'overwrite'
+  성공 { ok:true, mode, library, added, skipped, reissued, replaced }
+  실패 { ok:false, error }   보관함은 바뀌지 않는다
 ```
+
+백업 형식은 v1.0과 같다(`schema: 1`). v1.1에서 반환 필드 `mode`·`skipped`·`reissued` 가 늘었고, `replaced` 는 전체 덮어쓰기로 대체된 이 기기의 작품 수를 뜻한다. 병합에서는 늘 0이다.
 
 ## 모듈 경계
 
@@ -46,7 +52,7 @@ localStorage hansol_writer_v1.broken 읽지 못한 저장본의 원문
 - 진단: `aiScore` `aiGrade` `scoreBar` `metricList` `evidenceList` `suggestList`
 - 표시본: `modeRed` `modeMono` `modeDiff` `panelRed` `panelMono` `panelDiff` `docRed` `docMono` `printBtn` `printArea` `revisedInput` `revisedFromOriginalBtn` `diffCompareBtn` `diffStats` `diffLeft` `diffRight`
 - 내보내기: `downloadRedBtn` `printExportBtn` `mdOut` `copyMdBtn` `downloadMdBtn`
-- 보관함: `saveBtn` `libState` `libCount` `libList` `verList` `exportJsonBtn` `importJsonInput` `importJsonBtn` `toast`
+- 보관함: `saveBtn` `libState` `libCount` `libList` `verList` `exportJsonBtn` `importJsonInput` `importJsonBtn` `restoreMerge` `restoreOverwrite` `restoreSummary` `toast`
 - 추가한 되돌리기: `undoInputBtn` `undoRevisedBtn` `undoLibBtn`
 
 ## 한계
