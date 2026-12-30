@@ -7,6 +7,7 @@ export const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 export const exists = (p) => fs.existsSync(path.join(ROOT, p));
 export function walk(dir = '.') {
   return fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((e) => {
+    if (e.name === '.git') return []; // 저장소 안에서 시험할 때 커밋 기록·작성자 주소를 앱 파일로 세지 않는다
     const p = path.posix.join(dir, e.name);
     return e.isDirectory() ? walk(p) : [p];
   });
