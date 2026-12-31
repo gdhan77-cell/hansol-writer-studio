@@ -39,7 +39,12 @@ test('아카이브 링크 7개', () => {
 test('카드·연표·활동 개수', () => { assert.ok(WORKS.length >= 7 && ABOUT_CARDS.length >= 4); assert.equal(TIMELINE.length, 7); assert.equal(VOCATIONS.length, 4); });
 test('연표 날짜는 확인된 것만', () => assert.deepEqual(TIMELINE.map((t) => t.date), ['2026.11.26', '2026.11.29', '2026.11~12', '2026.12', '2026.12.24', '2026.12.28', '2026.12.29']));
 test('정적 본문은 데이터 빌더의 출력과 같다', () => { for (const [id, build] of Object.entries(SLOTS)) assert.ok(index.includes(`id="${id}"`) && index.includes(build()), id); });
-test('아카데미는 공개 베타 배지', () => assert.match(index, /공개 베타 · 정식 개설 전/));
+test('아카데미는 비공개 베타 배지', () => {
+  assert.match(index, /비공개 베타 · 정식 개설 전/);
+  assert.match(read('js/data/archive.js'), /badge: '비공개 베타 · 정식 개설 전'/);
+  assert.doesNotMatch(index, /(?<!비)공개 베타/);
+  assert.doesNotMatch(read('js/data/archive.js'), /(?<!비)공개 베타/);
+});
 test('두 화면이 서로 이어진다', () => { assert.match(index, /href="studio\.html">적색 퇴고 스튜디오 열기/); assert.match(studio, /href="index\.html">← 작가 아카이브/); });
 test('안내 문구', () => { assert.match(index, /원고는 이 브라우저 밖으로 나가지 않습니다/); assert.match(studio, /id="privacyNote">[^<]*전송되지 않습니다/); });
 test('파일 형식 제한', () => assert.match(studio, /accept="\.txt,\.md,\.markdown,text\/plain,text\/markdown"/));
@@ -66,7 +71,7 @@ test('CSS 디자인 토큰', () => { for (const f of walk('css')) for (const t o
 test('적색 표시 색', () => assert.match(read('css/studio.css'), /mark\.hl[^{]*\{color:#C62828/));
 test('인쇄 때 #printArea 만 남긴다', () => assert.match(read('css/studio.css'), /body>\*:not\(#printArea\)\{display:none!important\}/));
 test('서비스 워커 캐시 이름과 목록', () => {
-  const sw = read('sw.js'); assert.match(sw, /const CACHE = 'hansol-writer-v1\.1\.0'/);
+  const sw = read('sw.js'); assert.match(sw, /const CACHE = 'hansol-writer-v1\.1\.1'/);
   const list = [...sw.matchAll(/'\.\/([\w./-]+\.\w+)'/g)].map((m) => m[1]);
   for (const f of list) assert.ok(exists(f), f);
   for (const f of [...walk('js'), ...walk('css'), ...walk('icons'), 'index.html', 'studio.html']) assert.ok(list.includes(f), f);
@@ -78,4 +83,4 @@ test('manifest', () => {
   assert.ok(m.icons.some((i) => i.purpose === 'maskable'));
 });
 test('robots.txt', () => assert.equal(read('robots.txt').trim(), 'User-agent: *\nDisallow: /'));
-test('외부 패키지 0', () => { const p = JSON.parse(read('package.json')); assert.equal(p.type, 'module'); assert.equal(p.version, '1.1.0'); assert.equal(p.scripts.test, 'node --test tests/'); assert.ok(!p.dependencies && !p.devDependencies); });
+test('외부 패키지 0', () => { const p = JSON.parse(read('package.json')); assert.equal(p.type, 'module'); assert.equal(p.version, '1.1.1'); assert.equal(p.scripts.test, 'node --test tests/'); assert.ok(!p.dependencies && !p.devDependencies); });

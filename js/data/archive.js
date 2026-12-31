@@ -27,7 +27,7 @@ export const WORKS = [
   { kind: '서점', title: '한솔 통합 서점', url: 'https://gdhan77-cell.github.io/hansol-bookshop/', text: '두 철학 에세이와 준비 중인 책까지, 한경동의 책을 한곳에 모았습니다.', cta: '서점 가기' },
   { kind: '블로그 연재', title: '소통과 화해 — 입술을 건너온 행복', url: 'https://blog.naver.com/gdhan7', text: '『바람의 정원』 60일주 낭송 평론 연재, 전국 시낭송대회 일정, 낭송 자료를 담은 네이버 블로그입니다.', cta: '블로그 읽기' },
   { kind: '낭송 도구', title: '한솔 시낭송 스튜디오', url: 'https://gdhan77-cell.github.io/hansol-recite-studio/', text: '브라우저에서 바로 쓰는 시낭송 영상·디카시·낭송 코칭 도구입니다.', cta: '스튜디오 열기' },
-  { kind: '명리 강의', title: '한솔 명리 아카데미', url: 'https://gdhan77-cell.github.io/hansol-myeongni-academy/', text: '‘사주를 읽는 첫 문장’. 초급부터 실전까지 6단계 커리큘럼을 안내합니다.', cta: '안내 보기', badge: '공개 베타 · 정식 개설 전' },
+  { kind: '명리 강의', title: '한솔 명리 아카데미', url: 'https://gdhan77-cell.github.io/hansol-myeongni-academy/', text: '‘사주를 읽는 첫 문장’. 초급부터 실전까지 6단계 커리큘럼을 안내합니다.', cta: '안내 보기', badge: '비공개 베타 · 정식 개설 전' },
 ];
 
 export const MORE_LINKS = [
@@ -48,7 +48,7 @@ export const TIMELINE = [
   { date: '2026.12', group: 'writing', title: '유튜브 ‘한경동 시낭송 TV’ 영상 공개', text: '시낭송 영상을 유튜브에 공개했습니다.' },
   { date: '2026.12.24', group: 'writing', title: '『바람의 정원』 연재 공개 범위 정리', text: '연재 74편 중 71~75회만 공개로 남겨 두었습니다.' },
   { date: '2026.12.28', group: 'tool', title: '한솔 시낭송 스튜디오 공개', text: '낭송 영상과 디카시를 브라우저에서 만드는 도구입니다.' },
-  { date: '2026.12.29', group: 'tool', title: '한솔 명리 아카데미 공개 베타 공개', text: '정식 개설 전, 커리큘럼을 먼저 안내합니다.' },
+  { date: '2026.12.29', group: 'tool', title: '한솔 명리 아카데미 비공개 베타 준비', text: '정식 개설 전, 커리큘럼을 먼저 안내합니다.' },
 ];
 
 export const VOCATIONS = [

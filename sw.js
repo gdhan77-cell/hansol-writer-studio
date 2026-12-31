@@ -1,5 +1,5 @@
 // 앱 파일만 미리 담아 두는 서비스 워커. 앱 파일을 고치면 CACHE 의 버전도 올린다.
-const CACHE = 'hansol-writer-v1.1.0';
+const CACHE = 'hansol-writer-v1.1.1';
 const PREFIX = 'hansol-writer-'; // 같은 도메인의 다른 앱 캐시는 건드리지 않는다.
 const ASSETS = [
   './index.html', './studio.html', './manifest.webmanifest',
